@@ -10,6 +10,7 @@ import {
   percentile,
   rankOf,
   starsFor,
+  moved,
   withTail
 } from '../../../src/lib/server/rank.ts';
 
@@ -68,6 +69,46 @@ describe('nextUp', () => {
   it('has nowhere to go from the top', () => {
     expect(nextUp(spread, 900)).toBeUndefined();
     expect(nextUp(spread, 2_000)).toBeUndefined();
+  });
+});
+
+describe('moved', () => {
+  const counts = histogram([
+    { stars: 10, n: 1 },
+    { stars: 8, n: 2 },
+    { stars: 5, n: 1 }
+  ]);
+
+  it("ranks a count that's dropped without its old self above it", () => {
+    expect(rankOf(counts, 7)).toBe(4);
+    expect(rankOf(moved(counts, 8, 7), 7)).toBe(3);
+    expect(nextUp(moved(counts, 8, 7), 7)?.stars).toBe(8);
+  });
+
+  it('keeps everyone counted, adding and dropping counts as they fill and empty', () => {
+    const tally = (pairs: number[][]) => histogram(pairs.map(([stars, n]) => ({ stars, n })));
+    expect(moved(counts, 8, 7)).toEqual(
+      tally([
+        [10, 1],
+        [8, 1],
+        [7, 1],
+        [5, 1]
+      ])
+    );
+    expect(moved(counts, 10, 4)).toEqual(
+      tally([
+        [8, 2],
+        [5, 1],
+        [4, 1]
+      ])
+    );
+    expect(moved(counts, 10, 8)).toEqual(
+      tally([
+        [8, 3],
+        [5, 1]
+      ])
+    );
+    expect(moved(counts, 9, 7)).toBe(counts);
   });
 });
 

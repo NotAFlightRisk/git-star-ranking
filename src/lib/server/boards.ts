@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { PAGE_SIZE } from './config.ts';
-import { percentile, rankOf, type Histogram } from './rank.ts';
+import { moved, percentile, rankOf, type Histogram } from './rank.ts';
 import { slug, type Board, type Meta, type OwnerEntry, type RepoEntry } from './snapshot.ts';
 import { cached, get } from './store.ts';
 
@@ -68,10 +68,23 @@ export const position = (histogram: Histogram, stars: number) => ({
   roughOf: !!histogram.roughBelow
 });
 
-/** Rank and percentile for a star count on a board, as of the last snapshot */
-export async function standing(key: string, stars: number) {
-  const histogram = await spread(key);
-  return histogram && stars > 0 ? position(histogram, stars) : undefined;
+/** A board's spread with this entry moved to its live count, if that's dropped since the snapshot */
+export function asNow(
+  histogram: Histogram,
+  id: number,
+  stars: number,
+  near?: { rows: OwnerEntry[] }
+) {
+  const was = near?.rows.find((row) => row.id === id)?.stars ?? 0;
+  return was > stars ? moved(histogram, was, stars) : histogram;
+}
+
+/** Rank and percentile for an entry on a board, as of the last snapshot */
+export async function standing(board: Listing, id: number, stars: number) {
+  const histogram = await spread(board.key);
+  if (!histogram || stars <= 0) return undefined;
+  const near = await neighbours(board, id, rankOf(histogram, stars));
+  return position(asNow(histogram, id, stars, near), stars);
 }
 
 /** A few rows either side of this one, shifted along rather than cut off at the ends */

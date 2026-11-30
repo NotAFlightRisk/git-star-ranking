@@ -11,7 +11,7 @@ import {
 } from '../badges.ts';
 import { number, place, short, top } from '../format.ts';
 import { logo, render, type Drawn } from './badge-svg.ts';
-import { languageListing, readMeta, standing } from './boards.ts';
+import { languageListing, listing, readMeta, standing } from './boards.ts';
 import { findOwner, findRepo, type RepoRow } from './db.ts';
 
 type Place = Awaited<ReturnType<typeof standing>>;
@@ -29,22 +29,24 @@ async function ownerFacts(login: string): Promise<Facts | undefined> {
   if (!owner) return undefined;
   // until its first count, an account only has the stars a search turned up
   const counted = owner.refreshed_at > 0;
-  const board = owner.kind ? 'organizations' : 'users';
-  return { stars: owner.stars, rank: counted ? await standing(board, owner.stars) : undefined };
+  const latest = counted ? await readMeta() : undefined;
+  const board = latest && listing(latest, owner.kind ? 'organizations' : 'users');
+  return { stars: owner.stars, rank: board && (await standing(board, owner.id, owner.stars)) };
 }
 
-async function languageRank({ language, stars }: RepoRow) {
+async function languageRank({ id, language, stars }: RepoRow) {
   const latest = await readMeta();
   const board = latest && languageListing(latest, language);
-  return board ? standing(board.key, stars) : undefined;
+  return board ? standing(board, id, stars) : undefined;
 }
 
 async function repoFacts(login: string, name: string, show: Show): Promise<Facts | undefined> {
   const owner = await findOwner(login);
   const repo = owner && (await findRepo(owner.id, name));
   if (!repo) return undefined;
+  const latest = await readMeta();
   const [rank, inLanguage] = await Promise.all([
-    standing('repositories', repo.stars),
+    latest && standing(listing(latest, 'repositories'), repo.id, repo.stars),
     show === 'language' ? languageRank(repo) : undefined
   ]);
   return { stars: repo.stars, rank, language: repo.language, inLanguage };

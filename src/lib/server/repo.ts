@@ -1,4 +1,5 @@
 import {
+  asNow,
   languageListing,
   listing,
   movement,
@@ -54,21 +55,25 @@ export async function details(owner: OwnerRow, repo: RepoRow) {
     local && spread(local.key),
     siblings(repo)
   ]);
-  const overall = all && among(all, repo.stars);
-  const language = mine && { name: repo.language!, ...among(mine, repo.stars) };
   const [near, moved] = await Promise.all([
     nearby(repo.id, [
-      { on: local, rank: language?.rank.rank, language: language?.name },
-      { on: latest && listing(latest, 'repositories'), rank: overall?.rank.rank }
+      { on: local, rank: mine && rankOf(mine, repo.stars), language: repo.language! },
+      { on: latest && listing(latest, 'repositories'), rank: all && rankOf(all, repo.stars) }
     ]),
-    overall ? movement('repositories', repo.id) : undefined
+    all ? movement('repositories', repo.id) : undefined
   ]);
+  // both boards come from the one snapshot, so its count on either is its count on both
+  const everyone = all && asNow(all, repo.id, repo.stars, near);
+  // a row off the overall board can't speak for a language the repo has since left
+  const peers = mine && asNow(mine, repo.id, repo.stars, near?.language ? near : undefined);
+  const overall = everyone && among(everyone, repo.stars);
+  const language = peers && { name: repo.language!, ...among(peers, repo.stars) };
   return {
     ...overall,
     language,
-    next: all && nextUp(all, repo.stars),
-    milestone: all && milestone(all, repo.stars),
-    club: all && club(all, repo.stars),
+    next: everyone && nextUp(everyone, repo.stars),
+    milestone: everyone && milestone(everyone, repo.stars),
+    club: everyone && club(everyone, repo.stars),
     yearly: yearly(repo),
     neighbours: near,
     moved,

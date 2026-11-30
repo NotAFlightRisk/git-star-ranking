@@ -1,12 +1,14 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  asNow,
   around,
   languageListing,
   listing,
   neighbours,
   shift
 } from '../../../src/lib/server/boards.ts';
+import { histogram, rankOf } from '../../../src/lib/server/rank.ts';
 import type { Meta } from '../../../src/lib/server/snapshot.ts';
 
 const rows = Array.from({ length: 10 }, (_, id) => ({ id }));
@@ -101,5 +103,25 @@ describe('neighbours', () => {
   it('gives nothing for an entry off the board', async () => {
     expect(await pageOf(99, 5)).toBeUndefined();
     expect(await pageOf(99, 40)).toBeUndefined();
+  });
+});
+
+describe('asNow', () => {
+  const counts = histogram([
+    { stars: 10, n: 1 },
+    { stars: 8, n: 2 },
+    { stars: 5, n: 1 }
+  ]);
+  const near = { rows: [{ id: 7, rank: 2, login: 'user-7', stars: 8 }] };
+
+  it("ranks an entry that's dropped since the snapshot where it is now", () => {
+    expect(rankOf(asNow(counts, 7, 7, near), 7)).toBe(3);
+    expect(asNow(counts, 7, 7, near).total).toBe(4);
+  });
+
+  it('leaves the board as it was for a gain, or an entry it has no row for', () => {
+    expect(asNow(counts, 7, 9, near)).toBe(counts);
+    expect(asNow(counts, 8, 7, near)).toBe(counts);
+    expect(asNow(counts, 7, 7)).toBe(counts);
   });
 });

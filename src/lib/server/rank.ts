@@ -40,6 +40,19 @@ const place = (stars: number[], count: number) => first(stars.length, (i) => sta
 export const rankOf = ({ stars, above, total }: Histogram, count: number) =>
   1 + (above[place(stars, count)] ?? total);
 
+/** The histogram with one entry moved from one count to another, so it ranks where it is now */
+export function moved(before: Histogram, from: number, to: number): Histogram {
+  const { stars, above, total } = before;
+  const was = place(stars, from);
+  if (stars[was] !== from) return before;
+  const counts = stars.map((count, i) => ({ stars: count, n: (above[i + 1] ?? total) - above[i] }));
+  counts[was].n--;
+  const at = place(stars, to);
+  if (stars[at] === to) counts[at].n++;
+  else counts.splice(at, 0, { stars: to, n: 1 });
+  return { ...before, ...histogram(counts.filter(({ n }) => n)) };
+}
+
 /** How many sit at this count or above */
 export const atLeast = (histogram: Histogram, count: number) => rankOf(histogram, count - 1) - 1;
 

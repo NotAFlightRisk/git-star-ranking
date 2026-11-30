@@ -1,4 +1,4 @@
-import { listing, movement, neighbours, position, readMeta, spread } from './boards.ts';
+import { asNow, listing, movement, neighbours, position, readMeta, spread } from './boards.ts';
 import { DAY, refreshDays, settings } from './config.ts';
 import { portfolio, seconds, type OwnerRow } from './db.ts';
 import { bands, marks, milestone, nextUp, rankOf } from './rank.ts';
@@ -23,15 +23,15 @@ export async function profile(owner: OwnerRow) {
     spread('repositories')
   ]);
   const counted = owner.refreshed_at > 0;
-  const ranked = counted && owner.stars > 0 ? owners : undefined;
-  const rank = ranked && position(ranked, owner.stars);
+  const seen = counted && owner.stars > 0 ? owners : undefined;
   const listed = latest && listing(latest, board);
   const [near, moved] = await Promise.all([
-    rank && listed ? neighbours(listed, owner.id, rank.rank) : undefined,
-    rank ? movement(board, owner.id) : undefined
+    seen && listed ? neighbours(listed, owner.id, rankOf(seen, owner.stars)) : undefined,
+    seen ? movement(board, owner.id) : undefined
   ]);
+  const ranked = seen && asNow(seen, owner.id, owner.stars, near);
   return {
-    rank,
+    rank: ranked && position(ranked, owner.stars),
     next: ranked && nextUp(ranked, owner.stars),
     milestone: ranked && milestone(ranked, owner.stars),
     spread: ranked && { bands: bands(ranked), marks: marks(ranked), roughBelow: ranked.roughBelow },
