@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import { one } from './db.ts';
 import { meter, meterD1 } from './usage.ts';
 
@@ -49,8 +49,11 @@ export async function cached<T>(key: string, version: number) {
   const value = get<T>(key);
   if (memory.size >= MEMORY) memory.delete(memory.keys().next().value!);
   memory.set(key, { at: version, value });
-  value.catch(() => {
-    if (memory.get(key)?.value === value) memory.delete(key);
-  });
+  // a shared read dies with the request that started it, unless that request waits for it
+  waitUntil(
+    value.catch(() => {
+      if (memory.get(key)?.value === value) memory.delete(key);
+    })
+  );
   return value;
 }

@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { waitUntil } from 'cloudflare:workers';
 import { PAGE_SIZE } from './config.ts';
 import { percentile, rankOf, type Histogram } from './rank.ts';
 import { slug, type Board, type Meta, type OwnerEntry, type RepoEntry } from './snapshot.ts';
@@ -11,9 +12,11 @@ export async function readMeta() {
   if (Date.now() - meta.read > 60_000) {
     const value = get<Meta>('meta');
     meta = { value, read: Date.now() };
-    value.catch(() => {
-      if (meta.value === value) meta.read = 0;
-    });
+    waitUntil(
+      value.catch(() => {
+        if (meta.value === value) meta.read = 0;
+      })
+    );
   }
   return meta.value;
 }
