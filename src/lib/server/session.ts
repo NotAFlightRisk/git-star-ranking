@@ -29,12 +29,15 @@ export async function writeSession(cookies: Cookies, session: Session) {
 export async function readSession(cookies: Cookies): Promise<Session | undefined> {
   const [payload, signature] = cookies.get(NAME)?.split('.') ?? [];
   if (!payload || !signature) return;
-  const valid = await crypto.subtle
-    .verify('HMAC', await key(), unbase64url(signature), utf8(payload))
-    .catch(() => false);
-  if (!valid) return;
-  const { id, login, exp } = JSON.parse(new TextDecoder().decode(unbase64url(payload)));
-  return exp > Date.now() ? { id, login } : undefined;
+  const secret = await key();
+  try {
+    const valid = await crypto.subtle.verify('HMAC', secret, unbase64url(signature), utf8(payload));
+    if (!valid) return;
+    const { id, login, exp } = JSON.parse(new TextDecoder().decode(unbase64url(payload)));
+    return exp > Date.now() ? { id, login } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export const endSession = (cookies: Cookies) => cookies.delete(NAME, { path: '/' });

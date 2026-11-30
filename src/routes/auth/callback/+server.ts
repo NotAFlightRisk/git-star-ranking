@@ -5,11 +5,16 @@ import { refreshSelf } from '#lib/server/crawl.ts';
 import { report } from '#lib/server/report.ts';
 import { writeSession } from '#lib/server/session.ts';
 
+function readSignIn(cookie = 'null') {
+  try {
+    return JSON.parse(cookie) as { state: string; next: string } | null;
+  } catch {
+    return null;
+  }
+}
+
 export const GET = async ({ url, cookies, request }) => {
-  const saved = JSON.parse(cookies.get('sign-in') ?? 'null') as {
-    state: string;
-    next: string;
-  } | null;
+  const saved = readSignIn(cookies.get('sign-in'));
   cookies.delete('sign-in', { path: '/auth' });
   if (url.searchParams.get('error') === 'access_denied') redirect(303, saved?.next ?? '/');
   const code = url.searchParams.get('code');

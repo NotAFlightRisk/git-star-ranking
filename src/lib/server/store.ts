@@ -24,8 +24,13 @@ export const put = (key: string, value: unknown) => putAll([[key, value]]);
 
 export async function get<T>(key: string): Promise<T | undefined> {
   meter('blob_reads');
-  if (env.SNAPSHOTS) {
-    const object = await env.SNAPSHOTS.get(key);
+  const { SNAPSHOTS } = env;
+  if (SNAPSHOTS) {
+    // R2 has the odd wobble (10001) that a second go gets past
+    const object = await SNAPSHOTS.get(key).catch(() => {
+      meter('blob_reads');
+      return SNAPSHOTS.get(key);
+    });
     return object ? object.json<T>() : undefined;
   }
   const row = await one<{ body: string }>(
@@ -35,14 +40,17 @@ export async function get<T>(key: string): Promise<T | undefined> {
 }
 
 // snapshots only change once a night, so an isolate can hang on to what it's read
-const memory = new Map<string, { at: number; value: unknown }>();
+const memory = new Map<string, { at: number; value: Promise<unknown> }>();
 const MEMORY = 200;
 
 export async function cached<T>(key: string, version: number) {
   const hit = memory.get(key);
-  if (hit && hit.at === version) return hit.value as T | undefined;
-  const value = await get<T>(key);
+  if (hit && hit.at === version) return hit.value as Promise<T | undefined>;
+  const value = get<T>(key);
   if (memory.size >= MEMORY) memory.delete(memory.keys().next().value!);
   memory.set(key, { at: version, value });
+  value.catch(() => {
+    if (memory.get(key)?.value === value) memory.delete(key);
+  });
   return value;
 }
