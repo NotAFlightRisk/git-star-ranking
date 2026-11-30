@@ -20,7 +20,7 @@ export const settings = () => ({
   sweepDays: Number(env.SWEEP_DAYS),
   repoPages: Number(env.OWNER_REPO_PAGES),
   streams: Number(env.STREAMS),
-  admins: env.ADMINS.toLowerCase().split(',')
+  admins: env.ADMINS.split(',').map(Number)
 });
 
 export const refreshDays = (stars: number, tiers: [number, number][]) =>

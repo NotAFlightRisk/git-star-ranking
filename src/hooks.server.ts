@@ -9,6 +9,12 @@ import { flush, meter } from '#lib/server/usage.ts';
 // signed in, or not the same for everyone
 const PERSONAL = /^\/(admin|login|logout|auth|api\/budget)(\/|$)/;
 
+const SECURITY = {
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin'
+};
+
 export const handle: Handle = async ({ event, resolve }) => {
   // prerendering runs in Node at build time, with no cache or bindings to hand
   if (building) return resolve(event);
@@ -25,6 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     ? await edge(new URL(event.request.url), () => resolve(event))
     : await resolve(event);
   if (!shared) response.headers.set('cache-control', 'private, no-store');
+  for (const [name, value] of Object.entries(SECURITY)) response.headers.set(name, value);
   waitUntil(flush());
   return response;
 };

@@ -33,7 +33,7 @@
   "triggers": { "crons": ["*/10 * * * *", "17 */6 * * *"] },
   "vars": {
     "APP_URL": "https://git-star-ranking.com",
-    "ADMINS": "NotAFlightRisk",
+    "ADMINS": "23277273",
     "REPO_MIN_STARS": "25",
     "REFRESH_TIERS": "1000:1,100:7,0:30",
     "SWEEP_DAYS": "7",

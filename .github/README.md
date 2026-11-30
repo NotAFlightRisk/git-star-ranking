@@ -199,6 +199,7 @@ npx wrangler queues create git-star-ranking-crawl
 
 # 2. Configure
 # Pop the db ID into wrangler.jsonc, and set `APP_URL`, `ADMINS` and `routes`
+# (your GitHub id for `ADMINS` is `gh api users/<login> --jq .id`)
 vi wrangler.jsonc
 
 # 3. Deploy
@@ -231,7 +232,7 @@ Settings, in `vars` in `wrangler.jsonc`:
 | `SWEEP_DAYS`       | `7`                 | How often the search sweep goes round again               |
 | `OWNER_REPO_PAGES` | `10`                | Pages of 100 repos counted per account                    |
 | `STREAMS`          | `2`                 | GraphQL queries the cron runs side by side                |
-| `ADMINS`           |                     | Comma-separated logins that can see `/admin`              |
+| `ADMINS`           |                     | Comma-separated GitHub user ids that can see `/admin`     |
 
 Snapshots go in the R2 bucket bound as `SNAPSHOTS`, so make one first with `npx wrangler r2 bucket create git-star-ranking-snapshots`.
 If you drop the binding, they'll go into D1 instead.

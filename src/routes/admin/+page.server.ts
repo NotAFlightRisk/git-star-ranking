@@ -7,8 +7,8 @@ import { health } from '#lib/server/health.ts';
 import { snapshot } from '#lib/server/snapshot.ts';
 import { meterD1 } from '#lib/server/usage.ts';
 
-const admin = (login?: string) => {
-  if (!login || !settings().admins.includes(login.toLowerCase())) error(404, 'Not found');
+const admin = (id?: number) => {
+  if (!id || !settings().admins.includes(id)) error(404, 'Not found');
 };
 
 interface Count {
@@ -21,7 +21,7 @@ interface Count {
 }
 
 export const load = async ({ locals }) => {
-  admin(locals.user?.login);
+  admin(locals.user?.id);
   const now = seconds();
   const [[counts, backlog], sweep, vitals, pool] = await Promise.all([
     env.DB.batch([
@@ -52,12 +52,12 @@ export const load = async ({ locals }) => {
 
 export const actions = {
   snapshot: async ({ locals }) => {
-    admin(locals.user?.login);
+    admin(locals.user?.id);
     const meta = await snapshot();
     return { done: `Snapshot taken at ${new Date(meta.at).toISOString()}` };
   },
   sweep: async ({ locals }) => {
-    admin(locals.user?.login);
+    admin(locals.user?.id);
     await writeState('sweep', { id: 'reset', started: 0, done: 1 });
     await maybeSweep();
     return { done: 'Sweep started' };
