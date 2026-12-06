@@ -152,7 +152,7 @@ export async function snapshot() {
 export const outOfShape = (meta: Meta) =>
   Object.entries(PAGE_SIZE).some(([board, size]) => meta.boards[board as Board].size !== size);
 
-/** On top of the cron's own slots: when the last one's out of shape, and on the hour while the first sweep fills the tables */
+/** Off-slot runs: a snapshot out of shape, or hourly while the first sweep fills up */
 export async function filling() {
   const [meta, sweep] = await Promise.all([
     get<Meta>('meta'),

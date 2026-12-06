@@ -34,7 +34,7 @@ const monthly = new Intl.DateTimeFormat('en-GB', {
 });
 
 export const number = (n: number) => whole.format(n);
-/** A number, rounded off and marked when it's only an estimate: ~2.8m, or about 2.8 million in prose */
+/** A number, marked when it's only an estimate: ~2.8m, or about 2.8 million in prose */
 export const about = (n: number, rough = false, style: Style = 'short') =>
   rough ? `${marks[style]}${rounded[style].format(n)}` : number(n);
 /** A rank, rounded off and marked the same way */
@@ -75,8 +75,7 @@ export function trend({ from, to }: { from: number | null; to: number }) {
   return `${places > 0 ? 'Up' : 'Down'} ${count(Math.abs(places), 'place')} this week`;
 }
 
-/** GitHub's :emoji: shortcodes only mean something on GitHub, and a cut lands on a whole word.
- * Anything already at the limit is treated as cut, as older rows were chopped at exactly 200 */
+/** Drops :emoji: codes and cuts on a word, and a row at the limit counts as cut too */
 export function tidy(text: string | null | undefined, most = 200) {
   const clean = (text ?? '')
     .replace(/:(?:[a-z][a-z0-9_+-]*|[+-]1):/gi, ' ')
@@ -97,8 +96,7 @@ export const BOARDS = [
   { key: 'repositories', path: '/repositories', label: 'Repositories', noun: 'Repository' }
 ] as const;
 
-/** A board page's address, leaving out the first page and any language not asked for.
- * The language is spelt as the snapshot's slugs are, so each board has the one address */
+/** A board's one address: page 1 left out, language spelt like the snapshot's slugs */
 export function boardPath(path: string, page = 1, language?: string | null) {
   const query = [
     language && `language=${encodeURIComponent(language.toLowerCase())}`,

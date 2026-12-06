@@ -62,7 +62,7 @@
       {@render controls?.()}
     </div>
     <p>
-      <strong>{short(shown.from)}–{short(shown.to)} stars:</strong>
+      <strong>{short(shown.from)} to {short(shown.to)} stars:</strong>
       {count(shown.count, noun, shown.rough)}{#if shown === bands[mine]}, including {name}{/if}
     </p>
   </figcaption>

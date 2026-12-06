@@ -15,7 +15,7 @@
   const late = $derived(data.overdue ? data.now - data.overdue : 0);
   const waiting = $derived(late >= 60_000 ? `, the longest waiting ${span(late)} overdue` : '');
   const disk = $derived(data.usage.database);
-  const until = (at: number | null) => (at ? span(at - data.now) : '–');
+  const until = (at: number | null) => (at ? span(at - data.now) : '-');
 </script>
 
 <Seo title="Admin" description="Crawl and budget numbers." noindex />
@@ -116,7 +116,7 @@
         {#each data.pool.buckets as row (row.resource)}
           <tr class:alert={row.blocked !== null}>
             <th scope="row">{row.resource}</th>
-            <td class="numeric">{row.remaining === null ? '–' : number(row.remaining)}</td>
+            <td class="numeric">{row.remaining === null ? '-' : number(row.remaining)}</td>
             <td>{until(row.reset)}</td>
             <td class="numeric">{number(row.minute)} of {number(row.perMinute)}</td>
             <td>{until(row.blocked)}</td>

@@ -145,7 +145,7 @@ Inspired by the original (now archived) [gitstar-ranking](https://github.com/k0k
 
 ## Badges
 
-You can use the interactive [badge builder](https://git-star-ranking.com/badge-builder) to make your own embedable badge for your readme, for any user, org or repo.
+You can use the interactive [badge builder](https://git-star-ranking.com/badge-builder) to make your own embeddable badge for your readme, for any user, org or repo.
 Or write the URL yourself:
 
 ```markdown
@@ -179,7 +179,7 @@ It's one Cloudflare Worker: a SvelteKit site, plus a cron, a queue consumer and 
 - Counting is batched GraphQL. Node ids are worked out from GitHub's numeric ids, so one `nodes(ids:)` query covers a whole batch for a point. GitHub's 10 second timeout bites long before the points do (it manages about 100 repos a second), so batches are packed to about 400 repos and halved if one times out.
 - Refreshes are tiered: 1,000+ stars daily, 100+ weekly, the rest monthly, plus anyone whose page gets visited when they're over a day old. A cron every ten minutes works through whoever's due for eight minutes.
 - A single Durable Object is the token pool. It mints the app's installation token, hands out calls in batches of ten so it's one request per batch rather than per call, and holds back for the primary limit, the per-minute limits (2,000 GraphQL and 900 REST points, 30 searches), `retry-after`, `x-ratelimit-reset` and 100 concurrent leases. Crawls leave 500 points an hour for sign-ins and visitors.
-- Rows are thin and keyed on GitHub's numeric ids, with no index on stars, since one full scan a snapshot is far cheaper than an index write on every star change. Repo rows are only written when something changed, and an owner gets one write per refresh for its schedule. A count that gets cut short (the pool says wait, or a page errors) isn't saved at all, so nobody's total drops for a month because of a blip.
+- Rows are thin and keyed on GitHub's numeric ids. The boards walk an index on stars, which costs a write whenever a count changes but keeps each snapshot well inside D1's limits. Repo rows are only written when something changed, and an owner gets one write per refresh for its schedule. A count that gets cut short (the pool says wait, or a page errors) isn't saved at all, so nobody's total drops for a month because of a blip.
 - Leaderboards and rank histograms are snapshots, rebuilt every six hours (hourly while the first sweep is still filling up). A rank is worked out from the histogram, never stored per row. A day of history is kept with each one.
 - The sweep only sees accounts with a 25+ star repo, so under 250 stars the users and organizations histograms swap in a curve instead. It's fitted to a random sample of 200,000 GitHub account IDs and scaled to our own count at 250+, and ranks down there show with a ~.
 - Pages are rendered on the Worker and cached per data centre for ten minutes, then served stale while they refresh.
@@ -189,13 +189,14 @@ It's one Cloudflare Worker: a SvelteKit site, plus a cron, a queue consumer and 
 
 ### Deployment
 
-The site works best on Cloudflare, so you'll need a Cloudflare account with a Workers Pro plan. You'll also need a GitHub App without any permissions, and with the callback URL set to `https://<your domain>/auth/callback`, installed on your own account. Then fork the repo, and run:
+The site works best on Cloudflare, so you'll need a Cloudflare account on the Workers Paid plan. You'll also need a GitHub App without any permissions, and with the callback URL set to `https://<your domain>/auth/callback`, installed on your own account. Then fork the repo, and run:
 
 ```bash
 # 1. Setup
 npm install
 npx wrangler d1 create git-star-ranking
 npx wrangler queues create git-star-ranking-crawl
+npx wrangler r2 bucket create git-star-ranking-snapshots
 
 # 2. Configure
 # Pop the db ID into wrangler.jsonc, and set `APP_URL`, `ADMINS` and `routes`
@@ -204,11 +205,16 @@ vi wrangler.jsonc
 
 # 3. Deploy
 npx wrangler d1 migrations apply DB --remote
+npx wrangler secret put GITHUB_APP_ID
+npx wrangler secret put GITHUB_CLIENT_ID
+npx wrangler secret put GITHUB_CLIENT_SECRET
+npx wrangler secret put GITHUB_INSTALLATION_ID
 npx wrangler secret put GITHUB_PRIVATE_KEY
+npx wrangler secret put SESSION_SECRET
 npm run deploy
 ```
 
-Or you can build from source: Grab the source from the [latest release](https://github.com/NotAFlightRisk/git-star-ranking/releases/latest) (or clone it), then follow the steps above.
+Or you can build from source: clone the repo (or grab the source from a [release](https://github.com/NotAFlightRisk/git-star-ranking/releases)), then follow the steps above.
 
 ### Configuration
 

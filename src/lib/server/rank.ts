@@ -9,7 +9,7 @@ export interface Histogram {
 
 type Count = { stars: number; n: number };
 
-/** Accounts with at least so many stars, as multiples of those at the cut and above, from 1 star up */
+/** Accounts at N+ stars as a multiple of those at the cut and above, from 1 star up */
 export type Tail = [stars: number, times: number][];
 
 export function histogram(counts: Count[]): Histogram {
@@ -63,7 +63,7 @@ function along(points: Tail, stars: number) {
   return s1 === stars ? t1 : t0 * (t1 / t0) ** (Math.log(stars / s0) / Math.log(s1 / s0));
 }
 
-/** The tally with everything under `below` stars swapped for the tail, scaled to the count at `below` */
+/** The tally with the tail swapped in under `below` stars, scaled to the count there */
 export function withTail(counts: Count[], tail: Tail, below: number): Histogram {
   const real = histogram(counts);
   const edge = atLeast(real, below);
