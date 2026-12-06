@@ -11,7 +11,8 @@
 </script>
 
 <div class="copy">
-  <code>{text}</code>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <code tabindex="0" role="region" aria-label={label}>{text}</code>
   <button type="button" onclick={copy} aria-label="Copy {label}">
     {copied ? 'Copied' : 'Copy'}
   </button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Actions from '#lib/components/profile/Actions.svelte';
   import Badges from '#lib/components/profile/Badges.svelte';
   import Forget from '#lib/components/profile/Forget.svelte';
@@ -23,6 +24,7 @@
   // each profile opens on its first page of repos
   let turned = $state({ id: 0, page: 1 });
   const repoPage = $derived(turned.id === owner.id ? turned.page : 1);
+  const pages = $derived(Math.ceil(data.repos.length / PER_PAGE));
   const shelf = $derived(data.repos.slice((repoPage - 1) * PER_PAGE, repoPage * PER_PAGE));
   const description = $derived(
     `${owner.login} has ${number(owner.stars)} stars on GitHub` +
@@ -43,6 +45,15 @@
       image: avatar(owner.id, 256)
     }
   });
+
+  let reposHeading = $state<HTMLElement>();
+
+  // Next vanishes on the last page, so focus goes to the heading instead
+  async function turn(page: number) {
+    turned = { id: owner.id, page };
+    await tick();
+    reposHeading?.focus();
+  }
 </script>
 
 <Seo title="{owner.login}'s GitHub stars and rank" {description} {schema} />
@@ -92,19 +103,19 @@
   <Stats {owner} rank={data.rank} moved={data.moved} />
 
   <section aria-labelledby="repos">
-    <h2 id="repos">Repositories with {data.minStars}+ stars</h2>
+    <h2 id="repos" tabindex="-1" bind:this={reposHeading}>
+      Repositories with {data.minStars}+ stars
+    </h2>
     {#if data.repos.length}
       <RankTable
         rows={shelf.map((repo) => ({ ...repo, rank: repo.rank ?? 0, login: owner.login }))}
-        caption="{owner.login}'s repositories with their overall rank"
+        caption="{owner.login}'s repositories with their overall rank{pages > 1
+          ? `, page ${repoPage} of ${pages}`
+          : ''}"
         heading="Repository"
         owned
       />
-      <Pager
-        page={repoPage}
-        pages={Math.ceil(data.repos.length / PER_PAGE)}
-        go={(page) => (turned = { id: owner.id, page })}
-      />
+      <Pager page={repoPage} {pages} go={turn} />
     {:else}
       <p class="note">None yet. Forks don't count, and smaller repos still add to the total.</p>
     {/if}

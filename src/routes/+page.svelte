@@ -138,6 +138,7 @@
 
     input {
       flex: 1;
+      width: 100%;
       min-width: 0;
       padding: var(--space-2) var(--space-3);
       font: inherit;
