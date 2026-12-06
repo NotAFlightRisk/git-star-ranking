@@ -25,7 +25,7 @@ export interface RepoEntry extends OwnerEntry {
 export interface Meta {
   at: number;
   boards: Record<Board, { total: number; pages: number; size?: number }>;
-  languages: { name: string; slug: string; pages: number }[];
+  languages: { name: string; slug: string; pages: number; total?: number }[];
 }
 
 const OWNERS = 'FROM owners WHERE kind = ?1 AND hidden = 0 AND refreshed_at > 0 AND stars > 0';
@@ -106,9 +106,10 @@ async function languageBoards() {
     languages.map(({ name, histogram }) => [`hist/repositories/${slug(name)}`, histogram])
   );
   return Promise.all(
-    languages.map(async ({ name }, i) => ({
+    languages.map(async ({ name, histogram }, i) => ({
       name,
       slug: slug(name),
+      total: histogram.total,
       pages: await publish(
         `board/repositories/${slug(name)}`,
         tops[i].results as Omit<RepoEntry, 'rank'>[],

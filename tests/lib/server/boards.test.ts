@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   asNow,
   around,
+  boardLoad,
   languageListing,
   listing,
   neighbours,
@@ -13,6 +14,19 @@ import type { Meta } from '../../../src/lib/server/snapshot.ts';
 
 const rows = Array.from({ length: 10 }, (_, id) => ({ id }));
 const ids = (list?: { id: number }[]) => list?.map(({ id }) => id);
+
+const meta: Meta = {
+  at: 1,
+  boards: {
+    users: { total: 250, pages: 3 },
+    organizations: { total: 10, pages: 1, size: 100 },
+    repositories: { total: 900, pages: 18, size: 50 }
+  },
+  languages: [
+    { name: 'C++', slug: 'c%2B%2B', pages: 3, total: 120 },
+    { name: 'Go', slug: 'go', pages: 1 }
+  ]
+};
 
 describe('around', () => {
   it('centres on the row asked for', () => {
@@ -31,16 +45,6 @@ describe('around', () => {
 });
 
 describe('listing', () => {
-  const meta: Meta = {
-    at: 0,
-    boards: {
-      users: { total: 250, pages: 3 },
-      organizations: { total: 10, pages: 1, size: 100 },
-      repositories: { total: 900, pages: 18, size: 50 }
-    },
-    languages: [{ name: 'C++', slug: 'c%2B%2B', pages: 3 }]
-  };
-
   it("finds a board's pages, at today's size when the snapshot didn't say", () => {
     expect(listing(meta, 'users')).toEqual({ key: 'users', size: 100, pages: 3 });
     expect(listing(meta, 'repositories')).toEqual({ key: 'repositories', size: 50, pages: 18 });
@@ -78,7 +82,7 @@ describe('neighbours', () => {
   const entry = (id: number, rank: number) => ({ id, rank, login: `user-${id}`, stars: 0 });
   // pages of three, with three tied at #3 across the break
   const files: Record<string, unknown> = {
-    meta: { at: 1, boards: {}, languages: [] },
+    meta,
     'board/users/1': [entry(1, 1), entry(2, 2), entry(3, 3)],
     'board/users/2': [entry(4, 3), entry(5, 3), entry(6, 6)]
   };
@@ -103,6 +107,25 @@ describe('neighbours', () => {
   it('gives nothing for an entry off the board', async () => {
     expect(await pageOf(99, 5)).toBeUndefined();
     expect(await pageOf(99, 40)).toBeUndefined();
+  });
+});
+
+describe('boardLoad', () => {
+  const total = async (query = '') =>
+    (await boardLoad('repositories', new URL(`https://x.test/repositories${query}`))).total;
+
+  beforeAll(() => {
+    const get = async (key: string) => (key === 'meta' ? { json: async () => meta } : null);
+    Object.assign(env, { SNAPSHOTS: { get } });
+  });
+
+  it("counts only a language's own repos on its board", async () => {
+    expect(await total('?language=c%2B%2B')).toBe(120);
+    expect(await total()).toBe(900);
+  });
+
+  it('leaves the count out for a language from an older snapshot', async () => {
+    expect(await total('?language=go')).toBe(0);
   });
 });
 

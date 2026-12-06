@@ -56,7 +56,7 @@ export async function boardLoad(board: Board, url: URL) {
     pages,
     size: latest?.boards[board].size ?? PAGE_SIZE[board],
     rows,
-    total: latest?.boards[board].total ?? 0,
+    total: (language ? language.total : latest?.boards[board].total) ?? 0,
     language: language?.name,
     languages: board === 'repositories' ? (latest?.languages ?? []) : []
   };
