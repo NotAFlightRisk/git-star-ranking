@@ -75,7 +75,7 @@ export function trend({ from, to }: { from: number | null; to: number }) {
   return `${places > 0 ? 'Up' : 'Down'} ${count(Math.abs(places), 'place')} this week`;
 }
 
-/** Drops :emoji: codes and cuts on a word, and a row at the limit counts as cut too */
+/** Drops :emoji: codes, cuts on a word if it can, and counts a row at the limit as cut */
 export function tidy(text: string | null | undefined, most = 200) {
   const clean = (text ?? '')
     .replace(/:(?:[a-z][a-z0-9_+-]*|[+-]1):/gi, ' ')
