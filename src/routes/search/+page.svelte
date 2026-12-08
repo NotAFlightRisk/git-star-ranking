@@ -22,7 +22,7 @@
     type="search"
     name="q"
     value={data.q}
-    placeholder="torvalds, or facebook/react"
+    placeholder="torvalds, or react/react"
     autocomplete="off"
     spellcheck="false"
   />

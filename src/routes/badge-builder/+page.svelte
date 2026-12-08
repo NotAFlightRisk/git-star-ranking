@@ -136,7 +136,7 @@
           <input
             {...TEXT}
             bind:value={() => owner, typeOwner}
-            placeholder={kind === 'repo' ? 'facebook' : 'torvalds'}
+            placeholder={kind === 'repo' ? 'react' : 'torvalds'}
             aria-invalid={badOwner}
             aria-describedby={badOwner ? 'for-hint' : undefined}
           />
