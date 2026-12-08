@@ -58,9 +58,9 @@
 
 <Seo
   title="{data.language ? title : `GitHub ${subject}`}{data.page > 1 ? `, page ${data.page}` : ''}"
-  description="GitHub {subject} ranked by stars, {first} to {first +
-    data.rows.length -
-    1}{data.total ? ` of ${number(data.total)} counted` : ''}. Updated every six hours."
+  description="GitHub {subject} ranked by stars, {number(first)} to {number(
+    first + data.rows.length - 1
+  )}{data.total ? ` of ${number(data.total)} counted` : ''}. Updated every six hours."
   path={href(data.page)}
 />
 
