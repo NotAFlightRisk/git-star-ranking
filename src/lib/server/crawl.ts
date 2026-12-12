@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
-import { settings } from './config.ts';
+import { DAY, settings } from './config.ts';
 import {
   addSlices,
   claim,
   due,
   finishSweep,
   readState,
+  repoPath,
   retouch,
   saveFound,
   saveOwners,
@@ -22,6 +23,7 @@ import {
   nextPages,
   ownerByLogin,
   owners,
+  repoId,
   searchRepos,
   seen,
   viewer,
@@ -253,6 +255,30 @@ export async function lookup(login: string) {
   if (!full) return undefined;
   await saveOwners([full]);
   return full;
+}
+
+/** Where GitHub moved a repo to, if we track it there. Each address gets asked about once a day */
+export async function movedTo(login: string, name: string) {
+  const asked = `/${login}/${name}`.toLowerCase();
+  const key = new Request(new URL(`/_moved/${encodeURIComponent(asked)}`, env.APP_URL));
+  const known = await caches.default.match(key);
+  if (known) return (await known.text()) || null;
+  const { token } = await borrow('core', 1)();
+  if (!token) return null;
+  const id = await repoId(token, login, name).catch((error: unknown) => {
+    if (!(error instanceof GitHubError)) throw error;
+    return error.status === 404 ? null : undefined;
+  });
+  if (id === undefined) return null;
+  const found = id && (await repoPath(id));
+  const path = found ? `/${found.login}/${found.name}` : '';
+  // a stale twin of the owner can still be holding it, and that way lies a redirect loop
+  const target = path.toLowerCase() === asked ? '' : path;
+  await caches.default.put(
+    key,
+    new Response(target, { headers: { 'cache-control': `max-age=${DAY}` } })
+  );
+  return target || null;
 }
 
 /** Sign-in refresh, on the visitor's own token and only for their own repos */

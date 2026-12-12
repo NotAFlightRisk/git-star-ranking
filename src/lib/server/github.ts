@@ -294,3 +294,12 @@ export async function searchRepos(token: string, q: string, page: number) {
     }));
   return { total: body.total_count, incomplete: body.incomplete_results, items };
 }
+
+/** A repo's id, wherever a rename or a new owner has taken it since */
+export async function repoId(token: string, login: string, name: string) {
+  const path = [login, name].map(encodeURIComponent).join('/');
+  const repo = (await call('core', `${API}/repos/${path}`, { headers: headers(token) })) as {
+    id: number;
+  };
+  return repo.id;
+}
