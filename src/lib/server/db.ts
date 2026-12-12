@@ -309,6 +309,16 @@ export const findRepo = (ownerId: number, name: string) =>
     )
   );
 
+/** Where a repo lives here, going by its GitHub id */
+export const repoPath = (id: number) =>
+  one<{ login: string; name: string }>(
+    sql(
+      `SELECT owners.login, repos.name FROM repos JOIN owners ON owners.id = repos.owner_id
+       WHERE repos.id = ? AND owners.hidden = 0`,
+      id
+    )
+  );
+
 /** A repo among its owner's others: their top few, how many there are, and its place */
 export async function siblings(repo: RepoRow, count = 5) {
   const [top, tally] = meterD1(

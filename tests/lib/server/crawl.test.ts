@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { memoryD1 } from '../../d1.ts';
 import { env } from '../../workers.ts';
-import { finish, pack, sweepSlice } from '../../../src/lib/server/crawl.ts';
+import { finish, movedTo, pack, sweepSlice } from '../../../src/lib/server/crawl.ts';
 import { addSlices, readState, writeState } from '../../../src/lib/server/db.ts';
 import type { Owner } from '../../../src/lib/server/github.ts';
 import { TOP, type Job } from '../../../src/lib/server/sweep.ts';
@@ -139,5 +139,61 @@ describe('sweepSlice', () => {
     });
     await sweepSlice(job);
     expect(await readState('sweep')).toEqual({ id: '2', started: 2 });
+  });
+});
+
+describe('movedTo', () => {
+  const stored = new Map<string, Response>();
+  let d1: ReturnType<typeof memoryD1>;
+  let asks = 0;
+
+  beforeEach(() => {
+    stored.clear();
+    asks = 0;
+    d1 = memoryD1();
+    d1.db.exec(`INSERT INTO owners (id, login, kind) VALUES (1, 'react', 1);
+      INSERT INTO repos (id, owner_id, name, stars) VALUES (10270250, 1, 'react', 244000)`);
+    Object.assign(env, {
+      APP_URL: 'https://example.com',
+      DB: d1,
+      POOL: { getByName: () => ({ lease: async () => ({ token: 't', wait: 0 }) }) }
+    });
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (key: Request) => stored.get(key.url)?.clone(),
+        put: async (key: Request, response: Response) => void stored.set(key.url, response)
+      }
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const github = (status: number, body: object = {}) =>
+    vi.stubGlobal('fetch', async () => {
+      asks++;
+      return Response.json(body, { status });
+    });
+
+  it('sends an old address on to where the repo lives now', async () => {
+    github(200, { id: 10270250 });
+    expect(await movedTo('facebook', 'react')).toBe('/react/react');
+  });
+
+  it('asks GitHub about an address once a day, whatever the case', async () => {
+    github(404, { message: 'Not Found' });
+    expect(await movedTo('nobody', 'nothing')).toBeNull();
+    expect(await movedTo('Nobody', 'Nothing')).toBeNull();
+    expect(asks).toBe(1);
+  });
+
+  it('asks again next time when GitHub has a wobble', async () => {
+    github(502);
+    expect(await movedTo('facebook', 'react')).toBeNull();
+    github(200, { id: 10270250 });
+    expect(await movedTo('facebook', 'react')).toBe('/react/react');
+  });
+
+  it('never sends an address back to itself', async () => {
+    github(200, { id: 10270250 });
+    expect(await movedTo('react', 'react')).toBeNull();
   });
 });
