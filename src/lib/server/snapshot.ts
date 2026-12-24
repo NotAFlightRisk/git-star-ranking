@@ -157,7 +157,8 @@ export const outOfShape = (meta: Meta) =>
 export async function filling() {
   const [meta, sweep] = await Promise.all([
     get<Meta>('meta'),
-    readState<{ done?: number }>('sweep')
+    readState<{ done?: number; last?: number }>('sweep')
   ]);
-  return !meta || outOfShape(meta) || (!sweep?.done && new Date().getUTCMinutes() < 10);
+  const swept = sweep?.done ?? sweep?.last;
+  return !meta || outOfShape(meta) || (!swept && new Date().getUTCMinutes() < 10);
 }

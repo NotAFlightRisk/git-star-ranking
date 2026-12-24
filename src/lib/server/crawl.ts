@@ -41,6 +41,7 @@ interface Sweep {
   id: string;
   started: number;
   done?: number;
+  last?: number;
 }
 
 type Take = () => Promise<Grant>;
@@ -239,7 +240,7 @@ export async function maybeSweep(now = Date.now()) {
   if (sweep?.done && now - sweep.done < sweepDays * DAY_MS) return;
   const root: Job = { type: 'slice', sweep: String(now), min: minStars, max: TOP };
   await addSlices([root]);
-  await writeState('sweep', { id: root.sweep, started: now });
+  await writeState('sweep', { id: root.sweep, started: now, last: sweep?.done ?? sweep?.last });
   meter('queue_ops', 3);
   await env.CRAWL.send(root);
 }
