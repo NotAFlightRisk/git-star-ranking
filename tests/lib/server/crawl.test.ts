@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { memoryD1 } from '../../d1.ts';
 import { env } from '../../workers.ts';
-import { finish, movedTo, pack, sweepSlice } from '../../../src/lib/server/crawl.ts';
-import { addSlices, readState, writeState } from '../../../src/lib/server/db.ts';
+import { PAGE_SIZE } from '../../../src/lib/server/config.ts';
+import { finish, maybeSweep, movedTo, pack, sweepSlice } from '../../../src/lib/server/crawl.ts';
+import { addSlices, finishSweep, readState, writeState } from '../../../src/lib/server/db.ts';
 import type { Owner } from '../../../src/lib/server/github.ts';
+import { filling } from '../../../src/lib/server/snapshot.ts';
+import { put } from '../../../src/lib/server/store.ts';
 import { TOP, type Job } from '../../../src/lib/server/sweep.ts';
 
 describe('pack', () => {
@@ -139,6 +142,26 @@ describe('sweepSlice', () => {
     });
     await sweepSlice(job);
     expect(await readState('sweep')).toEqual({ id: '2', started: 2 });
+  });
+});
+
+describe('maybeSweep', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 0, 1), toFake: ['Date'] });
+    Object.assign(env, { DB: memoryD1(), CRAWL: { send: async () => {} } });
+    const boards = Object.entries(PAGE_SIZE).map(([board, size]) => [board, { size }]);
+    await put('meta', { boards: Object.fromEntries(boards) });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('rebuilds the boards hourly for the first sweep, but not the ones after', async () => {
+    await maybeSweep();
+    expect(await filling()).toBe(true);
+    await finishSweep(String(Date.now()), Date.now());
+    vi.setSystemTime(Date.UTC(2026, 0, 9));
+    await maybeSweep();
+    expect(await readState('sweep')).toMatchObject({ started: Date.now() });
+    expect(await filling()).toBe(false);
   });
 });
 
